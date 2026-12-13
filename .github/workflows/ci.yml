@@ -12,8 +12,8 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
       # with the tray extra, so mypy checks the tray against pystray and Pillow
       - run: uv sync --extra tray
       - run: uv run ruff check .
@@ -33,8 +33,8 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python }}
       - run: uv sync
@@ -56,7 +56,7 @@ jobs:
         if: runner.os == 'Linux'
         run: QSV_BIN="$RUNNER_TEMP/qsv/qsvdp" uv run pytest -q --cov --cov-append tests/test_integration.py
       - run: uv run coverage xml
-      - uses: codecov/codecov-action@v5
+      - uses: codecov/codecov-action@v7
         # an upload or OIDC-token hiccup must not fail the tests; fail_ci_if_error misses the latter
         continue-on-error: true
         with:
@@ -69,8 +69,8 @@ jobs:
   test-min-qsv:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.11"
       - run: uv sync
@@ -111,8 +111,8 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python }}
       - run: uv sync
@@ -134,7 +134,7 @@ jobs:
           $env:QSV_BIN = Join-Path $env:RUNNER_TEMP "qsv\qsvlite.exe"
           uv run pytest -q --cov --cov-append tests/test_integration.py
       - run: uv run coverage xml
-      - uses: codecov/codecov-action@v5
+      - uses: codecov/codecov-action@v7
         # an upload or OIDC-token hiccup must not fail the tests; fail_ci_if_error misses the latter
         continue-on-error: true
         with:
@@ -159,15 +159,15 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python }}
       - run: uv sync --extra tray
       # the paths before --cov, which would otherwise take the first as its source
       - run: uv run pytest -v tests/test_tray_*.py --cov
       - run: uv run coverage xml
-      - uses: codecov/codecov-action@v5
+      - uses: codecov/codecov-action@v7
         # an upload or OIDC-token hiccup must not fail the tests; fail_ci_if_error misses the latter
         continue-on-error: true
         with:
