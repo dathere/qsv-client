@@ -463,27 +463,29 @@ def _wait_reaped(pid: int, within: float = 5.0) -> bool:
         return False
 
 
-@pytest.mark.skipif(not hasattr(signal, "setitimer"), reason="needs SIGALRM")
 def test_second_interrupt_during_grace_wait_still_kills(
     fake_qsv: Callable[[str], str], tmp_path: Path
 ) -> None:
-    # times out and starts its 3s grace wait; a "second Ctrl-C" 0.5s later interrupts it
-    pidfile = tmp_path / "leader.pid"
-    qsv = Qsv(fake_qsv(IGNORE_STOP_AND_HANG), kill_grace=3)
+    if sys.platform == "win32":  # no SIGALRM there
+        pytest.skip("needs SIGALRM")
+    else:
+        # times out and starts its 3s grace wait; a "second Ctrl-C" 0.5s later interrupts it
+        pidfile = tmp_path / "leader.pid"
+        qsv = Qsv(fake_qsv(IGNORE_STOP_AND_HANG), kill_grace=3)
 
-    def interrupt(signum: int, frame: object) -> None:
-        raise KeyboardInterrupt
+        def interrupt(signum: int, frame: object) -> None:
+            raise KeyboardInterrupt
 
-    previous = signal.signal(signal.SIGALRM, interrupt)  # pyrefly: ignore[missing-attribute]
-    signal.setitimer(signal.ITIMER_REAL, STARTUP + 0.5)  # pyrefly: ignore[missing-attribute]
-    try:
-        with pytest.raises(KeyboardInterrupt):
-            qsv.run("stats", pidfile, timeout=STARTUP)
-        assert _wait_reaped(_read_pid(pidfile)), "leader survived the second interrupt"
-    finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)  # pyrefly: ignore[missing-attribute]
-        signal.signal(signal.SIGALRM, previous)  # pyrefly: ignore[missing-attribute]
-        _kill(_read_pid(pidfile))
+        previous = signal.signal(signal.SIGALRM, interrupt)
+        signal.setitimer(signal.ITIMER_REAL, STARTUP + 0.5)
+        try:
+            with pytest.raises(KeyboardInterrupt):
+                qsv.run("stats", pidfile, timeout=STARTUP)
+            assert _wait_reaped(_read_pid(pidfile)), "leader survived the second interrupt"
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous)
+            _kill(_read_pid(pidfile))
 
 
 # 4 MiB, far more than any OS pipe buffer, to a fake that never reads stdin

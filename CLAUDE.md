@@ -77,7 +77,12 @@ below the base commit's, and new or changed lines need 100% coverage.
   `capabilities` and `version` are coroutines, not properties.
 - Keep it dependency-free and 3.11-compatible
   (`from __future__ import annotations`).
-- pyrefly covers `src/` and `tests/`. Ruff line length is 100.
+- pyrefly covers `src/` and `tests/`, as strict as `mypy --strict` was: missing annotations,
+  bare generics, `Any` returns, redundant casts, and unused ignores are errors
+  (`[tool.pyrefly.errors]`). Ruff line length is 100.
+- Platform-only code goes in an explicit `if sys.platform == "win32": ... else: ...`. pyrefly
+  doesn't prune what follows an early `return`/`raise`/`pytest.skip`, and an ignore needed on one
+  platform is an unused-ignore error on the others.
 - New error kind: add a subclass in `errors.py`, map it in `_KIND_TO_CLASS` (and
   `_EXIT_CODE_TO_CLASS` if it has its own exit code), export it from `__init__.py`, and update
   the README errors table.
