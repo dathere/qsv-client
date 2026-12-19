@@ -102,6 +102,7 @@ implicit-any-type-argument = "error"
 no-any-return = "error"
 redundant-cast = "error"
 unused-ignore = "error"
+unused-type-ignore = "error"
 
 [tool.ruff]
 line-length = 100
