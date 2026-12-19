@@ -10,7 +10,7 @@ import sys
 import types
 from collections.abc import Callable, Iterator
 from concurrent.futures import Future
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -27,7 +27,9 @@ class FakeMenu:
     def __init__(self, *items: Any) -> None:
         # pystray takes one callable (a dynamic menu) or the items themselves (a submenu)
         if len(items) == 1 and callable(items[0]):
-            self.items: Callable[[], tuple[Any, ...]] = items[0]
+            self.items: Callable[[], tuple[Any, ...]] = cast(
+                Callable[[], tuple[Any, ...]], items[0]
+            )
         else:
             self.items = lambda: items
 
@@ -102,13 +104,13 @@ class FakeController(Controller):
 @pytest.fixture
 def fake_pystray(monkeypatch: pytest.MonkeyPatch) -> Iterator[types.ModuleType]:
     module = types.ModuleType("pystray")
-    module.Icon = FakeIcon  # type: ignore[attr-defined]
-    module.Menu = FakeMenu  # type: ignore[attr-defined]
-    module.MenuItem = FakeMenuItem  # type: ignore[attr-defined]
+    module.Icon = FakeIcon  # pyrefly: ignore[missing-attribute]
+    module.Menu = FakeMenu  # pyrefly: ignore[missing-attribute]
+    module.MenuItem = FakeMenuItem  # pyrefly: ignore[missing-attribute]
     monkeypatch.setitem(sys.modules, "pystray", module)
     handlers: dict[int, Any] = {}
     monkeypatch.setattr(signal, "signal", lambda sig, handler: handlers.__setitem__(sig, handler))
-    module.handlers = handlers  # type: ignore[attr-defined]
+    module.handlers = handlers  # pyrefly: ignore[missing-attribute]
     FakeIcon.last = None
     yield module
 
@@ -178,22 +180,22 @@ def test_macos_redraws_and_handles_signals_on_the_main_thread(
 ) -> None:
     calls: list[Any] = []
     appkit = types.ModuleType("AppKit")
-    appkit.NSApplicationActivationPolicyAccessory = 1  # type: ignore[attr-defined]
+    appkit.NSApplicationActivationPolicyAccessory = 1  # pyrefly: ignore[missing-attribute]
 
     class NSApp:
         def setActivationPolicy_(self, policy: int) -> None:
             calls.append(("policy", policy))
 
-    appkit.NSApplication = types.SimpleNamespace(sharedApplication=NSApp)  # type: ignore[attr-defined]
+    appkit.NSApplication = types.SimpleNamespace(sharedApplication=NSApp)  # pyrefly: ignore[missing-attribute]
     helper = types.ModuleType("PyObjCTools.AppHelper")
     queued: list[Callable[[], None]] = []
-    helper.callAfter = queued.append  # type: ignore[attr-defined]
+    helper.callAfter = queued.append  # pyrefly: ignore[missing-attribute]
     mach = types.ModuleType("PyObjCTools.MachSignals")
     mach_handlers: dict[int, Callable[[int], None]] = {}
-    mach.signal = mach_handlers.__setitem__  # type: ignore[attr-defined]
+    mach.signal = mach_handlers.__setitem__  # pyrefly: ignore[missing-attribute]
     tools = types.ModuleType("PyObjCTools")
-    tools.AppHelper = helper  # type: ignore[attr-defined]
-    tools.MachSignals = mach  # type: ignore[attr-defined]
+    tools.AppHelper = helper  # pyrefly: ignore[missing-attribute]
+    tools.MachSignals = mach  # pyrefly: ignore[missing-attribute]
     monkeypatch.setitem(sys.modules, "AppKit", appkit)
     monkeypatch.setitem(sys.modules, "PyObjCTools", tools)
     monkeypatch.setitem(sys.modules, "PyObjCTools.AppHelper", helper)
@@ -231,12 +233,12 @@ def test_gtk_handles_signals_through_glib(
         unix_signal_add=lambda priority, sig, handler: sources.__setitem__(sig, handler),
     )
     repository = types.ModuleType("gi.repository")
-    repository.GLib = glib  # type: ignore[attr-defined]
+    repository.GLib = glib  # pyrefly: ignore[missing-attribute]
     gi = types.ModuleType("gi")
-    gi.repository = repository  # type: ignore[attr-defined]
+    gi.repository = repository  # pyrefly: ignore[missing-attribute]
     monkeypatch.setitem(sys.modules, "gi", gi)
     monkeypatch.setitem(sys.modules, "gi.repository", repository)
-    fake_pystray.Icon = FakeGtkIcon  # type: ignore[attr-defined]
+    fake_pystray.Icon = FakeGtkIcon  # pyrefly: ignore[missing-attribute]
 
     icon = _run(controller, "linux", monkeypatch)
     # pystray resets SIGINT to SIG_DFL before its loop: Python's handlers would be bypassed
@@ -265,10 +267,10 @@ WM_NOTIFY, WM_LBUTTONUP, WM_RBUTTONUP = 0x40B, 0x202, 0x205
 @pytest.fixture
 def fake_win32(monkeypatch: pytest.MonkeyPatch) -> None:
     win32 = types.ModuleType("pystray._util.win32")
-    win32.WM_NOTIFY = WM_NOTIFY  # type: ignore[attr-defined]
-    win32.WM_RBUTTONUP = WM_RBUTTONUP  # type: ignore[attr-defined]
+    win32.WM_NOTIFY = WM_NOTIFY  # pyrefly: ignore[missing-attribute]
+    win32.WM_RBUTTONUP = WM_RBUTTONUP  # pyrefly: ignore[missing-attribute]
     util = types.ModuleType("pystray._util")
-    util.win32 = win32  # type: ignore[attr-defined]
+    util.win32 = win32  # pyrefly: ignore[missing-attribute]
     monkeypatch.setitem(sys.modules, "pystray._util", util)
     monkeypatch.setitem(sys.modules, "pystray._util.win32", win32)
 
@@ -292,7 +294,7 @@ def test_windows_rebuilds_the_menu_on_the_gui_thread_before_it_opens(
         controller._set(mode=mode)
         assert icon.title == model.title(TrayState(mode))
     assert icon.menu_updates == 0  # never from the worker thread
-    handle = icon._message_handlers[WM_NOTIFY]  # type: ignore[attr-defined]
+    handle = icon._message_handlers[WM_NOTIFY]  # pyrefly: ignore[missing-attribute]
     handle(0, WM_LBUTTONUP)
     assert icon.menu_updates == 0  # a left click opens no menu
     handle(0, WM_RBUTTONUP)

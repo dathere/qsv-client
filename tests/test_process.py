@@ -450,16 +450,17 @@ def _wait_reaped(pid: int, within: float = 5.0) -> bool:
     """Our own child that nothing else will reap: reap it here, so a SIGKILLed one counts."""
     if sys.platform == "win32":  # no zombies (or waitpid) there
         return _wait_dead(pid, within)
-    deadline = time.monotonic() + within
-    while time.monotonic() < deadline:
-        try:
-            done, _ = os.waitpid(pid, os.WNOHANG)  # type: ignore[attr-defined,unused-ignore]
-        except ChildProcessError:
-            return True
-        if done:
-            return True
-        time.sleep(0.05)
-    return False
+    else:
+        deadline = time.monotonic() + within
+        while time.monotonic() < deadline:
+            try:
+                done, _ = os.waitpid(pid, os.WNOHANG)
+            except ChildProcessError:
+                return True
+            if done:
+                return True
+            time.sleep(0.05)
+        return False
 
 
 @pytest.mark.skipif(not hasattr(signal, "setitimer"), reason="needs SIGALRM")
@@ -473,15 +474,15 @@ def test_second_interrupt_during_grace_wait_still_kills(
     def interrupt(signum: int, frame: object) -> None:
         raise KeyboardInterrupt
 
-    previous = signal.signal(signal.SIGALRM, interrupt)  # type: ignore[attr-defined,unused-ignore]
-    signal.setitimer(signal.ITIMER_REAL, STARTUP + 0.5)  # type: ignore[attr-defined,unused-ignore]
+    previous = signal.signal(signal.SIGALRM, interrupt)  # pyrefly: ignore[missing-attribute]
+    signal.setitimer(signal.ITIMER_REAL, STARTUP + 0.5)  # pyrefly: ignore[missing-attribute]
     try:
         with pytest.raises(KeyboardInterrupt):
             qsv.run("stats", pidfile, timeout=STARTUP)
         assert _wait_reaped(_read_pid(pidfile)), "leader survived the second interrupt"
     finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)  # type: ignore[attr-defined,unused-ignore]
-        signal.signal(signal.SIGALRM, previous)  # type: ignore[attr-defined,unused-ignore]
+        signal.setitimer(signal.ITIMER_REAL, 0)  # pyrefly: ignore[missing-attribute]
+        signal.signal(signal.SIGALRM, previous)  # pyrefly: ignore[missing-attribute]
         _kill(_read_pid(pidfile))
 
 

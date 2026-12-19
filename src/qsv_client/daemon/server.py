@@ -199,15 +199,16 @@ class Daemon:
             self._servers.append(server)
 
     async def _remove_stale_socket(self) -> None:
-        if sys.platform == "win32" or not self._socket_path.exists():
-            return
-        try:
-            _, writer = await asyncio.open_unix_connection(self._socket_path)
-        except OSError:
-            self._socket_path.unlink(missing_ok=True)
-            return
-        writer.close()
-        raise RuntimeError(f"another qsv-clientd is already listening on {self._socket_path}")
+        if sys.platform != "win32":  # pragma: no branch
+            if not self._socket_path.exists():
+                return
+            try:
+                _, writer = await asyncio.open_unix_connection(self._socket_path)
+            except OSError:
+                self._socket_path.unlink(missing_ok=True)
+                return
+            writer.close()
+            raise RuntimeError(f"another qsv-clientd is already listening on {self._socket_path}")
 
     async def close(self) -> None:
         # first: a fetch's download thread would otherwise hold up its request's cancellation
@@ -716,7 +717,9 @@ class Daemon:
 
     # -- dataset actions (local, or browser with a token for that dataset) -----------------
 
-    async def _rows(self, ds: Dataset, body: dict[str, Any], tier: Tier, key: str) -> Response:
+    async def _rows(
+        self: Daemon, ds: Dataset, body: dict[str, Any], tier: Tier, key: str
+    ) -> Response:
         offset = _int(body.get("offset", 0), "offset", 0, 2**62)
         limit = _int(body.get("limit", 100), "limit", 1, _MAX_ROWS)
         column, value = body.get("column"), body.get("value")
@@ -758,7 +761,9 @@ class Daemon:
         headers, data = (rows[0], rows[1:]) if rows else ([], [])
         return Response.json({"headers": headers, "rows": data, "offset": offset})
 
-    async def _refresh(self, ds: Dataset, body: dict[str, Any], tier: Tier, key: str) -> Response:
+    async def _refresh(
+        self: Daemon, ds: Dataset, body: dict[str, Any], tier: Tier, key: str
+    ) -> Response:
         fp = await self._fingerprint(Path(ds.path), ds.algo, ds)
         count = await self._browser_run(ds, ["count", ds.path])
         out: dict[str, Any] = {
@@ -775,7 +780,9 @@ class Daemon:
                 out["stats"] = _parse_csv(self._capped_text(stats_file), csv.DictReader)
         return Response.json(out)
 
-    async def _query(self, ds: Dataset, body: dict[str, Any], tier: Tier, key: str) -> Response:
+    async def _query(
+        self: Daemon, ds: Dataset, body: dict[str, Any], tier: Tier, key: str
+    ) -> Response:
         command = body.get("command")
         args = body.get("args", [])
         if not isinstance(command, str) or not isinstance(args, list):
@@ -822,7 +829,9 @@ class Daemon:
             return {}
         return {"headers": stored.headers, "rows": page["rows"]}
 
-    async def _page(self, ds: Dataset, body: dict[str, Any], tier: Tier, key: str) -> Response:
+    async def _page(
+        self: Daemon, ds: Dataset, body: dict[str, Any], tier: Tier, key: str
+    ) -> Response:
         start = _int(body.get("start", 0), "start", 0, 2**62)
         length = _int(body.get("length", _PAGE_ROWS), "length", 1, _MAX_ROWS)
         search = body.get("search", "")
@@ -847,7 +856,9 @@ class Daemon:
             )
         )
 
-    async def _render(self, ds: Dataset, body: dict[str, Any], tier: Tier, key: str) -> Response:
+    async def _render(
+        self: Daemon, ds: Dataset, body: dict[str, Any], tier: Tier, key: str
+    ) -> Response:
         html = await self._render_to_disk(ds)
         if tier == "local":
             return Response.json({"schematic_path": ds.schematic_path, "bytes": len(html)})
@@ -855,7 +866,9 @@ class Daemon:
             raise HttpError(413, "too_large", "the re-rendered schematic is too large to return")
         return Response(200, html, "text/html; charset=utf-8")
 
-    async def _fetch(self, ds: Dataset, body: dict[str, Any], tier: Tier, key: str) -> Response:
+    async def _fetch(
+        self: Daemon, ds: Dataset, body: dict[str, Any], tier: Tier, key: str
+    ) -> Response:
         if tier == "browser" and not self.config.allow_fetch:
             raise HttpError(403, "disabled", "fetching is turned off")
         # only the user may accept data whose columns changed; a page can't ask for that

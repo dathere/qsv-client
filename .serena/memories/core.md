@@ -2,7 +2,7 @@
 
 Python library that runs the qsv CSV toolkit binary as a subprocess (qsv not bundled). Zero runtime deps (daemon.toml is read with stdlib `tomllib`). Sync `Qsv` + asyncio `AsyncQsv` with identical API.
 
-Related: stack/versions `mem:tech_stack`; dev/test/run commands `mem:suggested_commands`; code style & sync/async mirroring rules `mem:conventions`; done-checklist (ruff/mypy/pytest as CI runs them) `mem:task_completion`.
+Related: stack/versions `mem:tech_stack`; dev/test/run commands `mem:suggested_commands`; code style & sync/async mirroring rules `mem:conventions`; done-checklist (ruff/pyrefly/pytest as CI runs them) `mem:task_completion`.
 
 ## Source map (`src/qsv_client/`)
 - `client.py` — `_Base` (init, env building, argv, min-version check, `_finish` → result/exception), `Qsv`, `AsyncQsv`, `QsvResult`, `find_qsv` (`$QSV_BIN`, else first of qsv/qsvmcp/qsvdp/qsvlite on PATH).

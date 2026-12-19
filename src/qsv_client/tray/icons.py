@@ -23,7 +23,7 @@ COLORS: dict[IconState, str] = {
 
 @functools.cache
 def _logo() -> Image.Image:
-    with resources.files(__package__).joinpath("icons/qsv.png").open("rb") as f:
+    with resources.files("qsv_client.tray").joinpath("icons/qsv.png").open("rb") as f:
         return Image.open(f).convert("RGBA")
 
 

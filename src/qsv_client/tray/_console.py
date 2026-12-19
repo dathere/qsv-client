@@ -33,31 +33,32 @@ def attach_hidden() -> bool:
     """Attach to a console without a window if this process has no console; True if it did."""
     if sys.platform != "win32":
         return False
-    kernel32 = _kernel32()
-    if kernel32.GetConsoleCP():  # it has one already: started from a terminal
-        return False
-    try:
-        # it waits on stdin until killed; "ready" means its console exists
-        helper = subprocess.Popen(
-            [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/q", "/c", "echo ready&pause>nul"],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            creationflags=_CREATE_NO_WINDOW,
-        )
-    except OSError as exc:
-        log.warning("no hidden console (%s): each qsv run may open a console window", exc)
-        return False
-    try:
-        assert helper.stdout is not None
-        helper.stdout.readline()
-        attached = bool(kernel32.AttachConsole(helper.pid))
-    finally:
-        # the console lives on while the tray is attached to it
-        helper.kill()
-        helper.communicate()
-    if not attached:
-        log.warning(
-            "no hidden console (AttachConsole failed): each qsv run may open a console window"
-        )
-    return attached
+    else:
+        kernel32 = _kernel32()
+        if kernel32.GetConsoleCP():  # it has one already: started from a terminal
+            return False
+        try:
+            # it waits on stdin until killed; "ready" means its console exists
+            helper = subprocess.Popen(
+                [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/q", "/c", "echo ready&pause>nul"],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                creationflags=_CREATE_NO_WINDOW,
+            )
+        except OSError as exc:
+            log.warning("no hidden console (%s): each qsv run may open a console window", exc)
+            return False
+        try:
+            assert helper.stdout is not None
+            helper.stdout.readline()
+            attached = bool(kernel32.AttachConsole(helper.pid))
+        finally:
+            # the console lives on while the tray is attached to it
+            helper.kill()
+            helper.communicate()
+        if not attached:
+            log.warning(
+                "no hidden console (AttachConsole failed): each qsv run may open a console window"
+            )
+        return attached

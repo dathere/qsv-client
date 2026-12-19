@@ -49,7 +49,7 @@ def start_daemon(home: Path) -> Iterator[StartDaemon]:
     started: list[DaemonThread] = []
 
     def start(binary: str, **settings: object) -> DaemonThread:
-        config = DaemonConfig(binary=binary, **settings)  # type: ignore[arg-type]
+        config = DaemonConfig(binary=binary, **settings)  # pyrefly: ignore[bad-argument-type]
         socket_path = home / f"s{len(started)}.sock" if started else None
         daemon = Daemon(config, home=home, tcp_port=0, socket_path=socket_path)
         thread = DaemonThread(daemon).start()
@@ -635,13 +635,14 @@ def _alive(pid: int) -> bool:
 async def _unix_get(path: Path, route: str) -> tuple[int, Any]:
     if sys.platform == "win32":
         raise AssertionError("Unix socket")
-    reader, writer = await asyncio.open_unix_connection(str(path))
-    writer.write(f"GET {route} HTTP/1.1\r\nHost: x\r\n\r\n".encode())
-    raw = await reader.read()
-    writer.close()
-    await writer.wait_closed()
-    head, _, body = raw.partition(b"\r\n\r\n")
-    return int(head.split()[1]), json.loads(body)
+    else:
+        reader, writer = await asyncio.open_unix_connection(str(path))
+        writer.write(f"GET {route} HTTP/1.1\r\nHost: x\r\n\r\n".encode())
+        raw = await reader.read()
+        writer.close()
+        await writer.wait_closed()
+        head, _, body = raw.partition(b"\r\n\r\n")
+        return int(head.split()[1]), json.loads(body)
 
 
 async def test_unix_only_daemon_replaces_a_stale_socket(
@@ -649,25 +650,26 @@ async def test_unix_only_daemon_replaces_a_stale_socket(
 ) -> None:
     if sys.platform == "win32":
         pytest.skip("Unix socket")
-    sock_path = home / "q.sock"
-    # a socket file left by a daemon that died: nothing listens on it any more
-    stale = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    stale.bind(str(sock_path))
-    stale.close()
-    assert sock_path.exists()
-    # config port 0 and no override: no loopback listener at all
-    daemon = Daemon(
-        DaemonConfig(binary=fake_qsv(GENERIC), port=0), home=home, socket_path=sock_path
-    )
-    await daemon.start()
-    try:
-        assert daemon.port is None
-        status, body = await _unix_get(sock_path, "/v1/status")
-        assert status == 200
-        assert body["port"] is None and body["socket"] == str(sock_path)
-    finally:
-        await daemon.close()
-    assert not sock_path.exists()
+    else:
+        sock_path = home / "q.sock"
+        # a socket file left by a daemon that died: nothing listens on it any more
+        stale = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        stale.bind(str(sock_path))
+        stale.close()
+        assert sock_path.exists()
+        # config port 0 and no override: no loopback listener at all
+        daemon = Daemon(
+            DaemonConfig(binary=fake_qsv(GENERIC), port=0), home=home, socket_path=sock_path
+        )
+        await daemon.start()
+        try:
+            assert daemon.port is None
+            status, body = await _unix_get(sock_path, "/v1/status")
+            assert status == 200
+            assert body["port"] is None and body["socket"] == str(sock_path)
+        finally:
+            await daemon.close()
+        assert not sock_path.exists()
 
 
 async def test_bind_errors_other_than_a_long_path_propagate(
@@ -675,21 +677,22 @@ async def test_bind_errors_other_than_a_long_path_propagate(
 ) -> None:
     if sys.platform == "win32":
         pytest.skip("Unix socket")
-    if os.geteuid() == 0:
-        pytest.skip("root ignores directory permissions")
-    locked = home / "locked"
-    locked.mkdir()
-    locked.chmod(0o500)
-    try:
-        daemon = Daemon(
-            DaemonConfig(binary=fake_qsv(GENERIC)), home=home, socket_path=locked / "q.sock"
-        )
-        with pytest.raises(PermissionError):
-            await daemon.start()
-        await daemon.close()
-        assert list(locked.iterdir()) == []
-    finally:
-        locked.chmod(0o700)
+    else:
+        if os.geteuid() == 0:
+            pytest.skip("root ignores directory permissions")
+        locked = home / "locked"
+        locked.mkdir()
+        locked.chmod(0o500)
+        try:
+            daemon = Daemon(
+                DaemonConfig(binary=fake_qsv(GENERIC)), home=home, socket_path=locked / "q.sock"
+            )
+            with pytest.raises(PermissionError):
+                await daemon.start()
+            await daemon.close()
+            assert list(locked.iterdir()) == []
+        finally:
+            locked.chmod(0o700)
 
 
 async def test_closing_an_unstarted_daemon_leaves_results_alone(
@@ -797,7 +800,7 @@ def web_csv() -> Iterator[Callable[[str, bytes], str]]:
             self.end_headers()
             self.wfile.write(body)
 
-        def log_message(self, *args: object) -> None:
+        def log_message(self, format: str, *args: Any) -> None:
             pass
 
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)

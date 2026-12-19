@@ -82,7 +82,7 @@ def make_controller(make_daemon: Callable[[], Daemon]) -> Iterator[MakeControlle
             "latest_release": _offline,
         }
         settings.update(overrides)
-        c = Controller(**settings)  # type: ignore[arg-type]
+        c = Controller(**settings)  # pyrefly: ignore[bad-argument-type]
         made.append(c)
         return c
 
@@ -595,7 +595,7 @@ class Web:
                 self.end_headers()
                 self.wfile.write(web.body)
 
-            def log_message(self, *args: object) -> None:
+            def log_message(self, format: str, *args: Any) -> None:
                 pass
 
         self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -763,17 +763,17 @@ def test_a_job_reports_what_went_wrong_unless_the_tray_is_quitting(
     job = model.Job("ds1", "rendering 'D'…")
     c._set(jobs=(job,))
     with caplog.at_level(logging.ERROR, logger="qsv_client.tray"):
-        c._job(model.RENDER, ds, Stub(RuntimeError("boom")), job)  # type: ignore[arg-type]
+        c._job(model.RENDER, ds, Stub(RuntimeError("boom")), job)  # pyrefly: ignore[bad-argument-type]
     assert notes == [("Couldn't render 'D'", "See the tray's log.")]
     assert "render of ds1 failed" in caplog.text and c.state.jobs == ()
     refused = QsvDaemonError("no schematic or viz arguments registered", status=409)
-    c._job(model.RENDER, ds, Stub(refused), job)  # type: ignore[arg-type]
+    c._job(model.RENDER, ds, Stub(refused), job)  # pyrefly: ignore[bad-argument-type]
     assert notes[-1] == ("Couldn't render 'D'", "no schematic or viz arguments registered")
     c._stopping.set()  # Quit: the hosted daemon is stopped under the job
     c._set(jobs=(job,))
     gone = QsvDaemonUnavailable("qsv-clientd is not running")
-    c._job(model.FETCH, ds, Stub(gone), job)  # type: ignore[arg-type]
-    c._job(model.FETCH, ds, Stub(RuntimeError("late")), job)  # type: ignore[arg-type]
+    c._job(model.FETCH, ds, Stub(gone), job)  # pyrefly: ignore[bad-argument-type]
+    c._job(model.FETCH, ds, Stub(RuntimeError("late")), job)  # pyrefly: ignore[bad-argument-type]
     assert len(notes) == 2 and c.state.jobs == ()
 
 

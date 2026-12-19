@@ -6,7 +6,7 @@
 - Single test: `uv run pytest tests/test_process.py -k <name> -v`
 - Lint: `uv run ruff check .` (autofix: `--fix`)
 - Format: `uv run ruff format .` (CI uses `--check`)
-- Types: `uv run mypy` (files configured in pyproject)
+- Types: `uv run pyrefly check` (files configured in pyproject)
 - Build wheel/sdist: `uv build` (outputs to `dist/`, gitignored)
 
 Darwin notes: BSD `sed -i` needs `''` arg; `grep -P` unavailable (use `rg` or `grep -E`).

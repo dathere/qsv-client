@@ -316,10 +316,10 @@ For any wrapper:
 ## Development
 
 ```bash
-uv sync --extra tray                 # the tray extra (pystray, Pillow) for its tests and mypy
+uv sync --extra tray                 # the tray extra (pystray, Pillow) for its tests and pyrefly
 uv run pytest                        # integration tests need qsv: QSV_BIN=/path/to/qsv
 uv run ruff format . && uv run ruff check .
-uv run mypy && uv run mypy --platform win32   # also type-checks the Windows-only code
+uv run pyrefly check && uv run pyrefly check --python-platform win32   # also type-checks the Windows-only code
 uv run pytest --cov                  # branch coverage report
 ```
 

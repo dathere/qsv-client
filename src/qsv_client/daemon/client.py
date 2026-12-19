@@ -180,15 +180,16 @@ class _UnixHTTPConnection(http.client.HTTPConnection):
     def connect(self) -> None:
         if sys.platform == "win32":
             raise FileNotFoundError("Unix sockets are not used on Windows")
-        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        try:
-            sock.settimeout(self.timeout)
-            sock.connect(self._path)
-        except BaseException:
-            # not yet self.sock, so close() would not reach it
-            sock.close()
-            raise
-        self.sock = sock
+        else:
+            sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            try:
+                sock.settimeout(self.timeout)
+                sock.connect(self._path)
+            except BaseException:
+                # not yet self.sock, so close() would not reach it
+                sock.close()
+                raise
+            self.sock = sock
 
 
 class DaemonClient:
@@ -317,7 +318,8 @@ class AsyncDaemonClient:
         if t.socket_path is not None:
             if sys.platform == "win32":
                 raise FileNotFoundError("Unix sockets are not used on Windows")
-            reader, writer = await asyncio.open_unix_connection(t.socket_path)
+            else:
+                reader, writer = await asyncio.open_unix_connection(t.socket_path)
         else:
             reader, writer = await asyncio.open_connection("127.0.0.1", t.port)
         try:

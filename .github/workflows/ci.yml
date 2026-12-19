@@ -14,13 +14,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
-      # with the tray extra, so mypy checks the tray against pystray and Pillow
+      # with the tray extra, so pyrefly checks the tray against pystray and Pillow
       - run: uv sync --extra tray
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy
-      - run: uv run mypy --platform win32
-      - run: uv run mypy --platform darwin
+      - run: uv run pyrefly check
+      - run: uv run pyrefly check --python-platform win32
+      - run: uv run pyrefly check --python-platform darwin
 
   test:
     strategy:
