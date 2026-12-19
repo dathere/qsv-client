@@ -199,15 +199,16 @@ class Daemon:
             self._servers.append(server)
 
     async def _remove_stale_socket(self) -> None:
-        if sys.platform == "win32" or not self._socket_path.exists():
-            return
-        try:
-            _, writer = await asyncio.open_unix_connection(self._socket_path)
-        except OSError:
-            self._socket_path.unlink(missing_ok=True)
-            return
-        writer.close()
-        raise RuntimeError(f"another qsv-clientd is already listening on {self._socket_path}")
+        if sys.platform != "win32":
+            if not self._socket_path.exists():
+                return
+            try:
+                _, writer = await asyncio.open_unix_connection(self._socket_path)
+            except OSError:
+                self._socket_path.unlink(missing_ok=True)
+                return
+            writer.close()
+            raise RuntimeError(f"another qsv-clientd is already listening on {self._socket_path}")
 
     async def close(self) -> None:
         # first: a fetch's download thread would otherwise hold up its request's cancellation
@@ -875,7 +876,7 @@ class Daemon:
         return Response.json(result)
 
     _dataset_actions: ClassVar[
-        dict[str, Callable[[Daemon, Dataset, dict[str, Any], Tier, str], Awaitable[Response]]]
+        dict[str, Callable[[Any, Dataset, dict[str, Any], Tier, str], Awaitable[Response]]]
     ] = {
         "rows": _rows,
         "page": _page,

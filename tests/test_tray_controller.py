@@ -595,7 +595,7 @@ class Web:
                 self.end_headers()
                 self.wfile.write(web.body)
 
-            def log_message(self, *args: object) -> None:
+            def log_message(self, format: str, *args: Any) -> None:
                 pass
 
         self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)

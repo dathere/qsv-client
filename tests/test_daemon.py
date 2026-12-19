@@ -159,26 +159,29 @@ time.sleep(60)
 """,
         )
     )
-    if sys.platform == "win32":  # also tells mypy --platform win32 the rest is POSIX-only
+    if sys.platform == "win32":  # also tells pyrefly --python-platform win32 the rest is POSIX-only
         pytest.skip("Unix socket")
-    body = json.dumps({"command": "count", "args": []}).encode()
-    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    s.connect(str(d.daemon.socket_path))
-    s.sendall(b"POST /v1/run HTTP/1.1\r\nHost: x\r\nContent-Length: %d\r\n\r\n" % len(body) + body)
-    deadline = time.monotonic() + 20
-    while not pidfile.exists() or not pidfile.read_text():
-        assert time.monotonic() < deadline
-        time.sleep(0.05)
-    pid = int(pidfile.read_text())
-    s.close()
-    deadline = time.monotonic() + 20
-    while True:
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
-            break
-        assert time.monotonic() < deadline, "qsv kept running after the client left"
-        time.sleep(0.05)
+    else:
+        body = json.dumps({"command": "count", "args": []}).encode()
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.connect(str(d.daemon.socket_path))
+        s.sendall(
+            b"POST /v1/run HTTP/1.1\r\nHost: x\r\nContent-Length: %d\r\n\r\n" % len(body) + body
+        )
+        deadline = time.monotonic() + 20
+        while not pidfile.exists() or not pidfile.read_text():
+            assert time.monotonic() < deadline
+            time.sleep(0.05)
+        pid = int(pidfile.read_text())
+        s.close()
+        deadline = time.monotonic() + 20
+        while True:
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                break
+            assert time.monotonic() < deadline, "qsv kept running after the client left"
+            time.sleep(0.05)
 
 
 # -- browser tier ---------------------------------------------------------------------------
@@ -443,7 +446,7 @@ def test_fingerprints_with_qsv_blake3(
     )
     assert unverifiable.status == 501, unverifiable.body
     # forced, it registers, but the page it can't verify lends no source
-    page = {
+    page: dict[str, Any] = {
         "schematic_uuid": "u-b3",
         "pid": "https://doi.example/theirs",
         "source": {"url": "https://h/x.csv"},
@@ -707,7 +710,7 @@ class _Server:
                     self.wfile.write(body[i : i + 4096])
                     time.sleep(0.002)
 
-            def log_message(self, *args: object) -> None:
+            def log_message(self, format: str, *args: Any) -> None:
                 pass
 
         self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)

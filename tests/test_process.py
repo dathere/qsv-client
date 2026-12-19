@@ -450,16 +450,17 @@ def _wait_reaped(pid: int, within: float = 5.0) -> bool:
     """Our own child that nothing else will reap: reap it here, so a SIGKILLed one counts."""
     if sys.platform == "win32":  # no zombies (or waitpid) there
         return _wait_dead(pid, within)
-    deadline = time.monotonic() + within
-    while time.monotonic() < deadline:
-        try:
-            done, _ = os.waitpid(pid, os.WNOHANG)  # type: ignore[attr-defined,unused-ignore]
-        except ChildProcessError:
-            return True
-        if done:
-            return True
-        time.sleep(0.05)
-    return False
+    else:
+        deadline = time.monotonic() + within
+        while time.monotonic() < deadline:
+            try:
+                done, _ = os.waitpid(pid, os.WNOHANG)
+            except ChildProcessError:
+                return True
+            if done:
+                return True
+            time.sleep(0.05)
+        return False
 
 
 @pytest.mark.skipif(not hasattr(signal, "setitimer"), reason="needs SIGALRM")

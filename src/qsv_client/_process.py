@@ -25,7 +25,7 @@ import sys
 import threading
 from collections.abc import Coroutine, Mapping, Sequence
 from dataclasses import dataclass
-from typing import IO, Any, TypeVar
+from typing import IO, Any, TypeVar, cast
 
 IS_WINDOWS = sys.platform == "win32"
 
@@ -240,14 +240,17 @@ def run_sync(
     timeout: float | None,
     kill_grace: float,
 ) -> RawResult:
-    proc = subprocess.Popen(
-        list(argv),
-        stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
-        stdout=stdout_file if stdout_file is not None else subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        env=dict(env),
-        cwd=cwd,
-        **_spawn_kwargs(),
+    proc = cast(
+        "subprocess.Popen[bytes]",
+        subprocess.Popen(
+            list(argv),
+            stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
+            stdout=stdout_file if stdout_file is not None else subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=dict(env),
+            cwd=cwd,
+            **_spawn_kwargs(),
+        ),
     )
     try:
         tree = _ProcessTree(proc.pid)

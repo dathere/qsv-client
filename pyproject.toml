@@ -44,7 +44,7 @@ qsv = "https://github.com/dathere/qsv"
 dev = [
     "pytest>=8",
     "pytest-asyncio>=0.24",
-    "mypy>=1.11",
+    "pyrefly>=1.2",
     "ruff>=0.6",
     "pytest-cov>=5",
 ]
@@ -76,14 +76,24 @@ exclude_also = [
     "^\\s*\\.\\.\\.$",
 ]
 
-[tool.mypy]
-strict = true
-files = ["src", "tests"]
-
+[tool.pyrefly]
+project-includes = ["src", "tests"]
+search-path = ["src", "tests"]
+python-version = "3.11"
 # pystray has no type information; both may be absent when the tray extra isn't installed
-[[tool.mypy.overrides]]
-module = ["pystray", "pystray.*", "PIL", "PIL.*", "AppKit", "PyObjCTools", "PyObjCTools.*", "gi", "gi.*"]
-ignore_missing_imports = true
+ignore-missing-imports = [
+    "pystray",
+    "pystray.*",
+    "PIL",
+    "PIL.*",
+    "AppKit",
+    "PyObjCTools",
+    "PyObjCTools.*",
+    "gi",
+    "gi.*",
+]
+# PyObjC loads AppKit attributes dynamically on macOS
+replace-imports-with-any = ["AppKit"]
 
 [tool.ruff]
 line-length = 100

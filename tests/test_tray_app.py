@@ -10,7 +10,7 @@ import sys
 import types
 from collections.abc import Callable, Iterator
 from concurrent.futures import Future
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -27,7 +27,9 @@ class FakeMenu:
     def __init__(self, *items: Any) -> None:
         # pystray takes one callable (a dynamic menu) or the items themselves (a submenu)
         if len(items) == 1 and callable(items[0]):
-            self.items: Callable[[], tuple[Any, ...]] = items[0]
+            self.items: Callable[[], tuple[Any, ...]] = cast(
+                Callable[[], tuple[Any, ...]], items[0]
+            )
         else:
             self.items = lambda: items
 

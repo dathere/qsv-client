@@ -38,9 +38,10 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from .._process import _finish_despite_cancel
 from ._http import HttpError
@@ -497,7 +498,7 @@ def _download(
             if length.isdigit() and int(length) > max_bytes:
                 raise _too_large(max_bytes)
             # read1 returns whatever has arrived, so the size is checked as data comes
-            read = getattr(resp, "read1", resp.read)
+            read = cast(Callable[[int], bytes], getattr(resp, "read1", resp.read))
             written = 0
             with dest.open("wb") as fh:
                 while chunk := read(1 << 20):
@@ -634,7 +635,7 @@ class _Watchdog:
                     if self.fired:  # connected after the deadline, when there was nothing to shut
                         self._shut(conn.sock)
 
-            setattr(conn, "connect", connect)  # noqa: B010 (mypy: can't assign to a method)
+            setattr(conn, "connect", connect)  # noqa: B010 (type checker: can't assign to a method)
             return conn
 
         return create
