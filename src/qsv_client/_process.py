@@ -25,9 +25,15 @@ import sys
 import threading
 from collections.abc import Coroutine, Mapping, Sequence
 from dataclasses import dataclass
-from typing import IO, Any, TypeVar, cast
+from typing import IO, Any, TypedDict, TypeVar
 
 IS_WINDOWS = sys.platform == "win32"
+
+
+class _SpawnKwargs(TypedDict, total=False):
+    creationflags: int
+    start_new_session: bool
+
 
 _T = TypeVar("_T")
 
@@ -86,7 +92,7 @@ if sys.platform == "win32":
     _INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
     _RESUME_FAILED = 0xFFFFFFFF
 
-    def _spawn_kwargs() -> dict[str, Any]:
+    def _spawn_kwargs() -> _SpawnKwargs:
         # its own console process group, so CTRL_BREAK_EVENT reaches qsv and its children
         # only; suspended, so it can start nothing before it is in its Job Object
         return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | _CREATE_SUSPENDED}
@@ -169,7 +175,7 @@ if sys.platform == "win32":
 
 else:
 
-    def _spawn_kwargs() -> dict[str, Any]:
+    def _spawn_kwargs() -> _SpawnKwargs:
         return {"start_new_session": True}
 
     def _signal_group(pid: int, sig: int) -> None:
@@ -240,17 +246,14 @@ def run_sync(
     timeout: float | None,
     kill_grace: float,
 ) -> RawResult:
-    proc = cast(
-        "subprocess.Popen[bytes]",
-        subprocess.Popen(
-            list(argv),
-            stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
-            stdout=stdout_file if stdout_file is not None else subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            env=dict(env),
-            cwd=cwd,
-            **_spawn_kwargs(),
-        ),
+    proc = subprocess.Popen(
+        list(argv),
+        stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
+        stdout=stdout_file if stdout_file is not None else subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        env=dict(env),
+        cwd=cwd,
+        **_spawn_kwargs(),
     )
     try:
         tree = _ProcessTree(proc.pid)
