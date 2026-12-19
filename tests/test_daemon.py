@@ -41,7 +41,7 @@ def start_daemon(monkeypatch: pytest.MonkeyPatch) -> Iterator[StartDaemon]:
     started: list[DaemonThread] = []
 
     def start(binary: str, **settings: object) -> DaemonThread:
-        config = DaemonConfig(binary=binary, **settings)  # type: ignore[arg-type]
+        config = DaemonConfig(binary=binary, **settings)  # pyrefly: ignore[bad-argument-type]
         # a second daemon in one test gets its own socket; clients use the first one's
         socket_path = home / f"s{len(started)}.sock" if started else None
         daemon = Daemon(config, home=home, tcp_port=0, socket_path=socket_path)

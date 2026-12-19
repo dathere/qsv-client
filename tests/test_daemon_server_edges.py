@@ -49,7 +49,7 @@ def start_daemon(home: Path) -> Iterator[StartDaemon]:
     started: list[DaemonThread] = []
 
     def start(binary: str, **settings: object) -> DaemonThread:
-        config = DaemonConfig(binary=binary, **settings)  # type: ignore[arg-type]
+        config = DaemonConfig(binary=binary, **settings)  # pyrefly: ignore[bad-argument-type]
         socket_path = home / f"s{len(started)}.sock" if started else None
         daemon = Daemon(config, home=home, tcp_port=0, socket_path=socket_path)
         thread = DaemonThread(daemon).start()

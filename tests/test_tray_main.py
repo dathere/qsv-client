@@ -187,4 +187,4 @@ def test_binary_overrides_daemon_json(fake_gui: Recorder) -> None:
     enable = fake_gui.runs[0]._enable_autostart  # Start at login keeps it too
     assert isinstance(enable, functools.partial) and enable.args == ("/opt/q s/qsv",)
     assert cli.main([]) == 0
-    assert fake_gui.runs[1]._make_daemon.args == (None,)  # type: ignore[attr-defined]
+    assert fake_gui.runs[1]._make_daemon.args == (None,)  # pyrefly: ignore[missing-attribute]

@@ -474,15 +474,15 @@ def test_second_interrupt_during_grace_wait_still_kills(
     def interrupt(signum: int, frame: object) -> None:
         raise KeyboardInterrupt
 
-    previous = signal.signal(signal.SIGALRM, interrupt)  # type: ignore[attr-defined,unused-ignore]
-    signal.setitimer(signal.ITIMER_REAL, STARTUP + 0.5)  # type: ignore[attr-defined,unused-ignore]
+    previous = signal.signal(signal.SIGALRM, interrupt)  # pyrefly: ignore[missing-attribute]
+    signal.setitimer(signal.ITIMER_REAL, STARTUP + 0.5)  # pyrefly: ignore[missing-attribute]
     try:
         with pytest.raises(KeyboardInterrupt):
             qsv.run("stats", pidfile, timeout=STARTUP)
         assert _wait_reaped(_read_pid(pidfile)), "leader survived the second interrupt"
     finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)  # type: ignore[attr-defined,unused-ignore]
-        signal.signal(signal.SIGALRM, previous)  # type: ignore[attr-defined,unused-ignore]
+        signal.setitimer(signal.ITIMER_REAL, 0)  # pyrefly: ignore[missing-attribute]
+        signal.signal(signal.SIGALRM, previous)  # pyrefly: ignore[missing-attribute]
         _kill(_read_pid(pidfile))
 
 

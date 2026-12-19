@@ -95,6 +95,11 @@ ignore-missing-imports = [
 # PyObjC loads AppKit attributes dynamically on macOS
 replace-imports-with-any = ["AppKit"]
 
+[tool.pyrefly.errors]
+implicit-any-parameter = "error"
+unannotated-return = "error"
+implicit-any-type-argument = "error"
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"
