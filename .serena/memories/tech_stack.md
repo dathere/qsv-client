@@ -3,7 +3,7 @@
 - Python >=3.11 (ruff `target-version = py311`; CI matrix 3.11–3.14 on ubuntu + macos). Use `from __future__ import annotations`; no 3.12+ only stdlib features.
 - No runtime dependencies — keep it that way (stdlib `subprocess`/`asyncio` only). daemon.toml is read with stdlib `tomllib`.
 - Package/env manager: uv (`uv.lock` committed); dev deps in `[dependency-groups].dev`: pytest, pytest-asyncio, pyrefly, ruff.
-- Build: hatchling, src layout (`src/qsv_client`). License AGPL-3.0-or-later.
+- Build: hatchling, src layout (`src/qsv_client`). License MIT.
 - pytest: `asyncio_mode = "auto"` (async tests need no marker).
 - pyrefly checks `src` AND `tests`.
 - ruff line-length 100; lint rules E,F,W,I,B,UP,SIM,RUF; `ruff format` enforced.

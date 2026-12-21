@@ -329,4 +329,4 @@ since each OS only runs its own platform-specific code.
 
 ## License
 
-[AGPL-3.0-or-later](LICENSE)
+[MIT](LICENSE)
