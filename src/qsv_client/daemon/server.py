@@ -242,14 +242,15 @@ class Daemon:
             self._owns_socket = False
 
     async def serve_forever(self) -> None:
-        await self.start()
         stop = asyncio.Event()
         if sys.platform != "win32":
             # launchd and systemd stop services with SIGTERM; without a handler Python dies
-            # at once and leaves the socket, local-token and daemon.json behind
+            # at once and leaves the socket, local-token and daemon.json behind. Installed
+            # before start(), which publishes daemon.json, so no SIGTERM can fall in between.
             loop = asyncio.get_running_loop()
             for sig in (signal.SIGTERM, signal.SIGHUP):
                 loop.add_signal_handler(sig, stop.set)
+        await self.start()
         try:
             await stop.wait()
         finally:
