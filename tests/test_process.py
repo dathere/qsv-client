@@ -399,6 +399,7 @@ async def test_async_cancel_during_timeout_cleanup_still_kills(
     # cancels it mid-cleanup, which must not skip the SIGKILL
     pidfile = tmp_path / "leader.pid"
     qsv = AsyncQsv(fake_qsv(IGNORE_STOP_AND_HANG), kill_grace=2)
+    await qsv.capabilities()  # probe first, so the deadline lands in the grace wait
     try:
         with pytest.raises(asyncio.TimeoutError):
             await asyncio.wait_for(qsv.run("stats", pidfile, timeout=STARTUP), STARTUP + 0.5)
@@ -417,6 +418,7 @@ def test_asyncio_run_returning_mid_cleanup_still_kills(
     qsv = AsyncQsv(fake_qsv(IGNORE_STOP_AND_HANG), kill_grace=2)
 
     async def main() -> None:
+        await qsv.capabilities()  # probe first, so the deadline lands in the grace wait
         await asyncio.wait_for(qsv.run("stats", pidfile, timeout=STARTUP), STARTUP + 0.5)
 
     try:
@@ -435,6 +437,7 @@ def test_asyncio_run_cancelling_background_run_mid_cleanup_still_kills(
     qsv = AsyncQsv(fake_qsv(IGNORE_STOP_AND_HANG), kill_grace=2)
 
     async def main() -> None:
+        await qsv.capabilities()  # probe first, so the sleep ends in the grace wait
         background = asyncio.create_task(qsv.run("stats", pidfile, timeout=STARTUP))
         await asyncio.sleep(STARTUP + 0.5)
         assert not background.done()  # still in its SIGTERM grace wait
@@ -472,6 +475,7 @@ def test_second_interrupt_during_grace_wait_still_kills(
         # times out and starts its 3s grace wait; a "second Ctrl-C" 0.5s later interrupts it
         pidfile = tmp_path / "leader.pid"
         qsv = Qsv(fake_qsv(IGNORE_STOP_AND_HANG), kill_grace=3)
+        _ = qsv.capabilities  # probe first, so the alarm lands in the grace wait
 
         def interrupt(signum: int, frame: object) -> None:
             raise KeyboardInterrupt
