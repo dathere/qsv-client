@@ -13,6 +13,12 @@ All notable changes to this project are documented here. The format follows
 - qsv-client is now MIT-licensed, like qsv itself, instead of AGPL-3.0-or-later. Releases
   up to 0.7.0 remain under the AGPL.
 
+### Fixed
+
+- A SIGTERM or SIGHUP sent to `qsv-clientd` just as it finished starting could kill it
+  outright, leaving its socket, `local-token` and `daemon.json` behind. It now installs its
+  signal handlers before it starts, so it always shuts down cleanly.
+
 ## [0.7.0] - 2026-11-15
 
 qsv 27.0.1 or later is now required, for everything. It is the first released qsv whose Data

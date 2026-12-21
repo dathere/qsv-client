@@ -758,7 +758,7 @@ async def test_serve_forever_cleans_up_on_sigterm(
     daemon = Daemon(DaemonConfig(binary=fake_qsv(GENERIC)), home=home, tcp_port=0)
     task = asyncio.create_task(daemon.serve_forever())
     deadline = time.monotonic() + 30
-    # serve_forever installs its handlers right after start(), with no await in between
+    # serve_forever installs its handlers before start(), so they're in place by now
     while not daemon._started:
         assert time.monotonic() < deadline and not task.done()
         await asyncio.sleep(0.02)
@@ -769,6 +769,28 @@ async def test_serve_forever_cleans_up_on_sigterm(
     await asyncio.wait_for(task, 30)
     assert not sock_path.exists()
     assert not token_file.exists() and not (home / "run" / "daemon.json").exists()
+
+
+async def test_a_sigterm_during_start_still_cleans_up(
+    fake_qsv: Callable[[str], str], home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if sys.platform == "win32":
+        pytest.skip("POSIX signals")
+    import signal
+
+    daemon = Daemon(DaemonConfig(binary=fake_qsv(GENERIC)), home=home, tcp_port=0)
+    real_start = daemon.start
+
+    async def start_then_sigterm() -> None:
+        await real_start()
+        # the moment daemon.json exists, as a service manager could see it
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    monkeypatch.setattr(daemon, "start", start_then_sigterm)
+    await asyncio.wait_for(daemon.serve_forever(), 30)
+    assert not daemon.socket_path.exists()
+    assert not (home / "run" / "local-token").exists()
+    assert not (home / "run" / "daemon.json").exists()
 
 
 def test_remove_runtime_files(home: Path) -> None:
