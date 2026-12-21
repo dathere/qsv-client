@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- qsv-client is now MIT-licensed, like qsv itself, instead of AGPL-3.0-or-later. Releases
+  up to 0.7.0 remain under the AGPL.
+
 ## [0.7.0] - 2026-11-15
 
 qsv 27.0.1 or later is now required, for everything. It is the first released qsv whose Data
