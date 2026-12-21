@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-21
+
 ### Changed
 
 - qsv-client is now MIT-licensed, like qsv itself, instead of AGPL-3.0-or-later. Releases
@@ -418,7 +420,8 @@ First release. ([#1](https://github.com/dathere/qsv-client/pull/1))
   environment variables, so keys never appear on the command line.
 - Type hints (`py.typed`), no runtime dependencies, Python 3.10+.
 
-[Unreleased]: https://github.com/dathere/qsv-client/compare/0.7.0...HEAD
+[Unreleased]: https://github.com/dathere/qsv-client/compare/0.7.1...HEAD
+[0.7.1]: https://github.com/dathere/qsv-client/compare/0.7.0...0.7.1
 [0.7.0]: https://github.com/dathere/qsv-client/compare/0.6.1...0.7.0
 [0.6.1]: https://github.com/dathere/qsv-client/compare/0.6.0...0.6.1
 [0.6.0]: https://github.com/dathere/qsv-client/compare/0.5.0...0.6.0
